@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vehicle Maintenance Tracker</title>
     <link rel="stylesheet" href="css/style.css">
+    <script src="js/Schedule.js" defer></script>
 </head>
 
 <body>
@@ -17,7 +18,7 @@
         </header>
 
         <h2>Initial Vehicle Registration</h2>
-        <form action="Vehicleregistrationform.php" method="post">
+        <form id="vehicle-registration-form" action="Vehicleregistrationform.php" method="post">
 
             <fieldset>
                 <legend>Customer Contact Information</legend>
@@ -49,14 +50,16 @@
                 <div class="form-row">
                     <div class="form-group">
                         <label for="make">Make:</label>
-                        <input type="text" id="VehicleMake" name="make" placeholder="e.g., Toyota, Honda, Ford, etc." required>
+                        <input type="text" id="VehicleMake" name="make" placeholder="e.g., Toyota, Honda, Ford, etc."
+                            required>
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
                         <label for="model">Model:</label>
-                        <input type="text" id="VehicleModel" name="model" placeholder="e.g., Camry, Civic, F-150, etc." required>
+                        <input type="text" id="VehicleModel" name="model" placeholder="e.g., Camry, Civic, F-150, etc."
+                            required>
                     </div>
                 </div>
 
@@ -76,54 +79,111 @@
             </fieldset>
 
             <div class="form-row">
-                <button type="submit">Submit</button>
+                <button type="submit" id="submit">Submit</button>
             </div>
         </form>
+        <p id="schedule-message" role="status" aria-live="polite"></p>
 
         <h2>Main Service Dashboard</h2>
         <div class="table-wrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>Key Service</th>
-                    <th>Upcoming Maintenance</th>
-                    <th>Status</th>
-                    <th>Date of Service</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>Oil Change</td>
-                    <td>December 15, 2026</td>
-                    <td>Upcoming</td>
-                    <td>
-                        <label for="oil-change-date">Date</label>
-                        <input type="date" id="oil-change-date" name="oil_change_date">
-                    </td>
-                    <td>
-                        <button type="button">Done</button>
-                    </td>
-                </tr>
-                <tr>
-                    <td>Tire Rotation</td>
-                    <td>January 10, 2027</td>
-                    <td>Upcoming</td>
-                    <td>
-                        <label for="tire-rotation-date">Date</label>
-                        <input type="date" id="tire-rotation-date" name="tire_rotation_date">
-                    </td>
-                    <td>
-                        <button type="button">Done</button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Key Service</th>
+                        <th>Upcoming Maintenance</th>
+                        <th>Status</th>
+                        <th>Date of Service</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Oil Change</td>
+                        <td><time id="oil-change-upcoming-date">Not calculated</time></td>
+                        <td id="oil-change-status">Waiting for registration</td>
+                        <td>
+                            <label for="oil-change-date">Date</label>
+                            <input type="date" id="oil-change-date" name="oil_change_date" required>
+                        </td>
+                        <td>
+                            <button type="button" id="oil-change-done" data-service="oil-change">Done</button>
+
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Tire Rotation</td>
+                        <td><time id="tire-rotation-upcoming-date">Not calculated</time></td>
+                        <td id="tire-rotation-status">Waiting for registration</td>
+                        <td>
+                            <label for="tire-rotation-date">Date</label>
+                            <input type="date" id="tire-rotation-date" name="tire_rotation_date" required>
+                        </td>
+                        <td>
+                            <button type="button" id="tire-rotation-done" data-service="tire-rotation">Done</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 
-    
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-app.js';
+        import { getFirestore, collection, query, orderBy, limit, addDoc, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore.js';
+        // TODO: Add SDKs for Firebase products that you want to use
+        // https://firebase.google.com/docs/web/setup#available-libraries
 
+        // Your web app's Firebase configuration
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBH2F74wMqizJMSGeVBvB3OZ2_-zX1_nEg",
+            authDomain: "vehicle-maintenance-trac-c8554.firebaseapp.com",
+            projectId: "vehicle-maintenance-trac-c8554",
+            storageBucket: "vehicle-maintenance-trac-c8554.firebasestorage.app",
+            messagingSenderId: "691796367642",
+            appId: "1:691796367642:web:2c73152b54cedd591434a3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const CustomerRecord = collection(db, 'CustomerRecord');
+
+        const vehicleForm = document.getElementById('vehicle-registration-form');
+
+        const addCustomerRecord = async () => {
+            const customerData = {
+                name: document.getElementById('CustomerName').value,
+                email: document.getElementById('CustomerEmail').value,
+                phone: document.getElementById('CustomerPhone').value
+            };
+            const customerRef = await addDoc(CustomerRecord, customerData);
+            console.log('Customer record added with ID: ', customerRef.id);
+        };
+
+        const addVehicleRecord = async () => {
+            const vehicleData = {
+                make: document.getElementById('VehicleMake').value,
+                model: document.getElementById('VehicleModel').value,
+                year: document.getElementById('VehicleYear').value
+            };
+            const vehicleRef = await addDoc(CustomerRecord, vehicleData);
+            console.log('Vehicle record added with ID: ', vehicleRef.id);
+        };
+
+        vehicleForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            try {
+                await Promise.all([addCustomerRecord(), addVehicleRecord()]);
+            } catch (error) {
+                console.error('Failed to save vehicle registration:', error);
+                document.getElementById('schedule-message').textContent =
+                    'The maintenance schedule was updated, but registration could not be saved.';
+            }
+        });
+
+    </script>
 
 </body>
 
