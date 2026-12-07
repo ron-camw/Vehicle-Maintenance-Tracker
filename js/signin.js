@@ -45,3 +45,6 @@ document.getElementById("signInBtn")
 // Google sign-in button at bottom of page
 document.getElementById("googleSignInBtn")
     .addEventListener("click", googleSignIn);
+
+    console.log("Sign-in script loaded successfully");
+    
